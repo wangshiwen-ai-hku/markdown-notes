@@ -1,0 +1,104 @@
+type UserRole = 
+ variant {
+   admin;
+   guest;
+   user;
+ };
+type UserProfile = record {name: text;};
+type TagId = nat;
+type Tag = 
+ record {
+   color: text;
+   id: TagId;
+   name: text;
+ };
+type Result = 
+ variant {
+   err: Error;
+   ok;
+ };
+type GraphNode = 
+ record {
+   id: DocumentId;
+   title: text;
+ };
+type GraphEdge = 
+ record {
+   source: DocumentId;
+   target: DocumentId;
+ };
+type GraphData = 
+ record {
+   edges: vec GraphEdge;
+   nodes: vec GraphNode;
+ };
+type Error = 
+ variant {
+   AmbiguousAttribute: record {
+                         field: text;
+                         sources: vec text;
+                       };
+   FrontendOriginMismatch: record {
+                             expected: vec text;
+                             got: text;
+                           };
+   FrontendOriginsNotConfigured;
+   MalformedCandid;
+   MissingField: text;
+   MixedSsoSources: record {
+                      otherKeys: vec text;
+                      ssoKeys: vec text;
+                    };
+   NoAttributes;
+   Stale: record {ageNs: nat;};
+   UnknownNonce;
+   UntrustedSsoSource: record {domain: text;};
+ };
+type DocumentVersion = 
+ record {
+   content: text;
+   savedAt: int;
+   title: text;
+ };
+type DocumentId = nat;
+type Document = 
+ record {
+   content: text;
+   createdAt: int;
+   id: DocumentId;
+   tagIds: vec TagId;
+   title: text;
+   updatedAt: int;
+ };
+type BacklinkRef = 
+ record {
+   id: DocumentId;
+   title: text;
+ };
+service : {
+  _initialize_access_control: () -> ();
+  _internet_identity_sign_in_finish: () -> (Result);
+  _internet_identity_sign_in_start: () -> (blob);
+  assignCallerUserRole: (user: principal, role: UserRole) -> ();
+  createDocument: (title: text) -> (Document);
+  createTag: (name: text, color: text) -> (Tag);
+  deleteDocument: (id: DocumentId) -> ();
+  deleteTag: (id: TagId) -> ();
+  getAllTags: () -> (vec Tag) query;
+  getBacklinks: (id: DocumentId) -> (vec BacklinkRef) query;
+  getCallerUserRole: () -> (UserRole) query;
+  getDocument: (id: DocumentId) -> (opt Document) query;
+  getDocumentByTitle: (title: text) -> (opt Document) query;
+  getDocuments: (searchQuery: text, filterTagIds: vec TagId, sortBy: 
+   text) -> (vec Document) query;
+  getGraphData: () -> (GraphData) query;
+  getProfile: () -> (opt UserProfile) query;
+  getVersions: (id: DocumentId) -> (vec DocumentVersion) query;
+  isCallerAdmin: () -> (bool) query;
+  restoreVersion: (id: DocumentId, versionIndex: nat) -> (Document);
+  saveVersion: (id: DocumentId) -> ();
+  setProfile: (name: text) -> ();
+  updateDocument: (id: DocumentId, title: text, content: text, tagIds:
+   vec TagId) -> (Document);
+  updateTag: (id: TagId, name: text, color: text) -> (Tag);
+}
